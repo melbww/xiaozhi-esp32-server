@@ -34,6 +34,20 @@ server:
     # 可选，默认 30 天
     expire_seconds: 604800
 
+# Opus 音频参数。⚠ sample_rate 必须与设备 hello 上报的一致：
+# Desk Bot 01 是 16000；若沿用上游默认 24000，会出现音调错乱 / 中文静音。
+xiaozhi:
+  audio_params:
+    format: opus
+    sample_rate: 16000
+    channels: 1
+    frame_duration: 60
+
+# Opus 比特率（bps）。上游 24000 偏闷；32000 清晰度明显更好、帧长约 +32%。
+# 注意 16k 采样率下频宽上限固定 8kHz，加比特率只降低编码失真。
+opus:
+  bitrate: 32000
+
 log:
   log_level: INFO
   log_dir: tmp
@@ -49,7 +63,7 @@ selected_module:
   ASR: FunASR         # 本地模型，必须挂 models/SenseVoiceSmall
   LLM: ChatGLMLLM
   VLLM: ChatGLMVLLM
-  TTS: EdgeTTS
+  TTS: CustomTTS     # 或 EdgeTTS（无需本地服务）
   # 记忆：nomem / mem_local_short / powermem / mem0ai / mem_report_only
   # 选择依据见 my_explorations/docs/memory-providers-standalone.md
   Memory: mem_local_short
@@ -81,6 +95,23 @@ TTS:
     type: edge
     voice: en-US-AriaNeural
     output_dir: tmp/
+
+  # macOS `say` via my_explorations/local-say-tts (run it on the host, :8880).
+  # ⚠ params 是深度合并：config.yaml 里的上游默认 voice: zf_xiaoxiao(中文音色)
+  #   和 response_format: mp3 会被继承，导致英文用中文音色读、中文静音。
+  #   必须显式覆盖（见 my_explorations/docs/voice-pipeline-debugging.md）。
+  CustomTTS:
+    type: custom
+    url: http://<宿主机IP>:8880/tts
+    method: POST
+    format: wav
+    output_dir: tmp/
+    params:
+      input: "{prompt_text}"
+      voice: "auto"            # 交给 say 服务按语言选音色
+      response_format: "wav"
+      download_format: "wav"
+      return_download_link: false
 
 Memory:
   # 本地总结记忆：数据只写 data/.memory.yaml，不上传任何服务端
