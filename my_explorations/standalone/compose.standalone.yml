@@ -33,6 +33,9 @@ services:
     volumes:
       # 配置文件 + 记忆文件
       - ../../main/xiaozhi-server/data:/opt/xiaozhi-esp32-server/data
+      # 密钥（AUTH_KEY / *_API_KEY）：以只读文件挂载，不进镜像层
+      # .dockerignore 排除了 .env，所以不会被打包进 image；这里单独挂进来。
+      - ../../main/xiaozhi-server/.env:/opt/xiaozhi-esp32-server/.env:ro
       # 本地模型：VAD
       - ../../main/xiaozhi-server/models/snakers4_silero-vad:/opt/xiaozhi-esp32-server/models/snakers4_silero-vad
       # 本地模型：ASR（SenseVoiceSmall，约 900MB）
