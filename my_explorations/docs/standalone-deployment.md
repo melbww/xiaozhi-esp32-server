@@ -132,9 +132,20 @@ that is how you see what the bot heard, thought and said.
 Every tool call is recorded in `server.log` (`工具调用:` / `工具结果:`), which is
 the standalone replacement for the console's chat history.
 
-Config changes: edit `data/.config.yaml`, then
-`standalone.sh restart` (build-safe, ~5 s). Existing WS sessions keep the old
-modules until the container restarts.
+Config changes: edit `data/.config.yaml`, then **always**
+`standalone.sh restart` (~20 s). The process caches the merged config with
+`ttl=None` (`core/utils/cache/config.py`, `CacheType.CONFIG`), so edits have
+**no effect until the container restarts** — this is the single most confusing
+failure mode in this setup. Verify with:
+
+```sh
+docker exec xiaozhi-esp32-server sed -n '/CustomTTS:/,/^Memory:/p' \
+  /opt/xiaozhi-esp32-server/data/.config.yaml
+```
+
+Also remember `config.yaml` + `data/.config.yaml` are **deep-merged**: nested
+blocks such as `CustomTTS.params` inherit upstream defaults unless you override
+each key. See [voice-pipeline-debugging.md](./voice-pipeline-debugging.md).
 
 Backup: `data/` holds `auth_key`, `.memory.yaml` and `bin/`. Losing `auth_key`
 just forces every device through OTA again; losing `.memory.yaml` loses memory.

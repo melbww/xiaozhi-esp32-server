@@ -64,7 +64,8 @@ def pick_voice(text: str, requested: str = "") -> str:
 
 def pick_rate(text: str, requested=None) -> int:
     """Choose a rate: explicit request > forced env > CJK/English routing."""
-    if requested not in (None, ""):
+    # 0 / "auto" 表示不指定，按文本语言选择（客户端可能把这些作为"未设置"传过来）
+    if requested not in (None, "", "auto", 0, "0"):
         return int(requested)
     if FORCED_RATE:
         return int(FORCED_RATE)
