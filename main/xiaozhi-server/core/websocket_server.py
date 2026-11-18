@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 
@@ -31,9 +32,9 @@ _setup_websockets_logger()
 
 
 from core.connection import ConnectionHandler
-from config.config_loader import get_config_from_api_async
 from core.auth import AuthManager, AuthenticationError
 from core.utils.modules_initialize import initialize_modules
+from config.config_loader import read_config, merge_configs, ensure_directories
 from core.utils.util import check_vad_update, check_asr_update
 
 TAG = __name__
@@ -43,7 +44,6 @@ class WebSocketServer:
     def __init__(self, config: dict):
         self.config = config
         self.logger = setup_logging(config)
-        self.config_lock = asyncio.Lock()
         modules = initialize_modules(
             self.logger,
             self.config,
@@ -156,53 +156,72 @@ class WebSocketServer:
             # 如果是普通 HTTP 请求，返回 "server is running"
             return websocket.respond(200, "Server is running\n")
 
-    async def update_config(self) -> bool:
-        """更新服务器配置并重新初始化组件
+    def reload_config(self) -> bool:
+        """重新读取本地的 config.yaml / data/.config.yaml 并重建组件
+
+        单模块部署的配置只在文件里，没有远程配置源；改完文件后由连接对象
+        (``core/handle/textHandler/serverMessageHandler.py``) 调用这里重建组件。
+        已经建立的连接仍持有旧的模块实例，重启进程后才会全部生效。
 
         Returns:
             bool: 更新是否成功
         """
         try:
-            async with self.config_lock:
-                # 重新获取配置（使用异步版本）
-                new_config = await get_config_from_api_async(self.config)
-                if new_config is None:
-                    self.logger.bind(tag=TAG).error("获取新配置失败")
-                    return False
-                self.logger.bind(tag=TAG).info(f"获取新配置成功")
-                # 检查 VAD 和 ASR 类型是否需要更新
-                update_vad = check_vad_update(self.config, new_config)
-                update_asr = check_asr_update(self.config, new_config)
-                self.logger.bind(tag=TAG).info(
-                    f"检查VAD和ASR类型是否需要更新: {update_vad} {update_asr}"
+            config_dir = os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__))
+            )  # -> main/xiaozhi-server
+            config_path = os.path.join(config_dir, "config.yaml")
+            custom_config_path = os.path.join(config_dir, "data", ".config.yaml")
+            if not os.path.exists(custom_config_path):
+                self.logger.bind(tag=TAG).error(
+                    f"找不到配置文件: {custom_config_path}"
                 )
-                # 更新配置
-                self.config = new_config
-                # 重新初始化组件
-                modules = initialize_modules(
-                    self.logger,
-                    new_config,
-                    update_vad,
-                    update_asr,
-                    "LLM" in new_config["selected_module"],
-                    False,
-                    "Memory" in new_config["selected_module"],
-                    "Intent" in new_config["selected_module"],
-                )
+                return False
 
-                # 更新组件实例
-                if "vad" in modules:
-                    self._vad = modules["vad"]
-                if "asr" in modules:
-                    self._asr = modules["asr"]
-                if "llm" in modules:
-                    self._llm = modules["llm"]
-                if "intent" in modules:
-                    self._intent = modules["intent"]
-                if "memory" in modules:
-                    self._memory = modules["memory"]
-                self.logger.bind(tag=TAG).info(f"更新配置任务执行完毕")
-                return True
+            new_config = merge_configs(
+                read_config(config_path), read_config(custom_config_path)
+            )
+            # 保持 app.py 里决定的 auth_key 不变（留空会退化成随机值）
+            auth_key = self.config.get("server", {}).get("auth_key", "")
+            auth = new_config.get("server", {}).get("auth", {})
+            new_config.setdefault("server", {})["auth"] = auth
+            if auth_key:
+                new_config["server"]["auth_key"] = auth_key
+            ensure_directories(new_config)
+
+            # 检查 VAD 和 ASR 类型是否需要更新
+            update_vad = check_vad_update(self.config, new_config)
+            update_asr = check_asr_update(self.config, new_config)
+            self.logger.bind(tag=TAG).info(
+                f"检查VAD和ASR类型是否需要更新: {update_vad} {update_asr}"
+            )
+            # 更新配置
+            self.config = new_config
+            # 重新初始化组件
+            modules = initialize_modules(
+                self.logger,
+                new_config,
+                update_vad,
+                update_asr,
+                "LLM" in new_config["selected_module"],
+                False,
+                "Memory" in new_config["selected_module"],
+                "Intent" in new_config["selected_module"],
+            )
+
+            # 更新组件实例
+            if "vad" in modules:
+                self._vad = modules["vad"]
+            if "asr" in modules:
+                self._asr = modules["asr"]
+            if "llm" in modules:
+                self._llm = modules["llm"]
+            if "intent" in modules:
+                self._intent = modules["intent"]
+            if "memory" in modules:
+                self._memory = modules["memory"]
+            self.logger.bind(tag=TAG).info(f"更新配置任务执行完毕")
+            return True
         except Exception as e:
             self.logger.bind(tag=TAG).error(f"更新服务器配置失败: {str(e)}")
             return False

@@ -86,10 +86,6 @@ async def startToChat(conn: "ConnectionHandler", text):
     else:
         conn.current_speaker = None
 
-    if conn.need_bind:
-        await check_bind_device(conn)
-        return
-
     # 如果当日的输出字数大于限定的字数
     if conn.max_output_size > 0:
         if check_device_output_limit(
@@ -156,39 +152,3 @@ async def max_out_size(conn: "ConnectionHandler"):
     conn.close_after_chat = True
 
 
-async def check_bind_device(conn: "ConnectionHandler"):
-    if conn.bind_code:
-        # 确保bind_code是6位数字
-        if len(conn.bind_code) != 6:
-            conn.logger.bind(tag=TAG).error(f"无效的绑定码格式: {conn.bind_code}")
-            text = "The binding code format is incorrect. Please check the configuration."
-            await send_stt_message(conn, text)
-            return
-
-        text = f"Please log in to the control panel and enter {conn.bind_code} to bind the device."
-        await send_stt_message(conn, text)
-
-        # 播放提示音
-        music_path = "config/assets/bind_code.wav"
-        opus_packets = await audio_to_data(music_path)
-        conn.tts.tts_audio_queue.put((SentenceType.FIRST, opus_packets, text))
-
-        # 逐个播放数字
-        for i in range(6):  # 确保只播放6位数字
-            try:
-                digit = conn.bind_code[i]
-                num_path = f"config/assets/bind_code/{digit}.wav"
-                num_packets = await audio_to_data(num_path)
-                conn.tts.tts_audio_queue.put((SentenceType.MIDDLE, num_packets, None))
-            except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"播放数字音频失败: {e}")
-                continue
-        conn.tts.tts_audio_queue.put((SentenceType.LAST, [], None))
-    else:
-        # 播放未绑定提示
-        conn.client_abort = False
-        text = f"No version information was found for this device. Please configure the OTA address correctly, then recompile the firmware."
-        await send_stt_message(conn, text)
-        music_path = "config/assets/bind_not_found.wav"
-        opus_packets = await audio_to_data(music_path)
-        conn.tts.tts_audio_queue.put((SentenceType.LAST, opus_packets, text))
