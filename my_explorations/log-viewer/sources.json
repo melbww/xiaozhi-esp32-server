@@ -1,0 +1,41 @@
+{
+  "history": 500,
+  "record": {
+    "enabled": true,
+    "dir": "logs",
+    "retention_days": 14,
+    "prune_mode": "archive",
+    "archive_dir": "_archive",
+    "max_file_mb": 64,
+    "replay_recent": 500
+  },
+  "sources": [
+    {
+      "name": "server",
+      "label": "机器人后端 · docker logs xiaozhi-esp32-server",
+      "kind": "docker",
+      "target": "xiaozhi-esp32-server",
+      "tail": 20,
+      "enabled": true,
+      "session": {
+        "id": "\"session_id\"\\s*:\\s*\"([^\"]+)\"",
+        "device": "'device-id':\\s*'([^']+)'",
+        "end": "客户端断开连接",
+        "sticky": true
+      }
+    },
+    {
+      "name": "server.log",
+      "label": "机器人后端 · tmp/server.log（容器 tmp/ 挂载到宿主机）",
+      "kind": "file",
+      "target": "main/xiaozhi-server/tmp/server.log",
+      "enabled": true,
+      "session": {
+        "id": "\"session_id\"\\s*:\\s*\"([^\"]+)\"",
+        "device": "'device-id':\\s*'([^']+)'",
+        "end": "客户端断开连接",
+        "sticky": true
+      }
+    }
+  ]
+}

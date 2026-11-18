@@ -1,0 +1,97 @@
+# 单模块(standalone)部署的最小配置样例
+#
+# 用法：
+#   cp my_explorations/standalone/config.example.yaml main/xiaozhi-server/data/.config.yaml
+#   # 然后按注释替换 <...> 占位符
+#
+# 规则（config/config_loader.py）：
+#   - 没有 manager-api.url → 单模块模式，OTA 由 xiaozhi-server 自己的 :8003 提供
+#   - 这里只写"要覆盖/要固定"的项，其余全部沿用 main/xiaozhi-server/config.yaml
+#   - 结构必须和 config.yaml 一致（逐层合并，不是整块替换）
+#
+# 安全要点见 my_explorations/docs/standalone-cloud-auth.md：
+#   公网部署时 auth_key 必须固定、auth.enabled 必须为 true、allowed_devices 必须为空。
+
+server:
+  # 对外监听地址；不要让 :8000 / :8003 直接暴露给 0.0.0.0/0
+  ip: 0.0.0.0
+  port: 8000
+  http_port: 8003
+
+  # ⚠ 必须写公网可达地址：云主机 get_local_ip() 返回私网 IP，设备连不上
+  #   走 TLS 反代时改成 wss:// 并确认固件支持
+  websocket: ws://<你的公网IP或域名>:8000/xiaozhi/v1/
+  vision_explain: http://<你的公网IP或域名>:8003/mcp/vision/explain
+  timezone_offset: +8
+
+  # ⚠ 必须固定：留空则每次启动随机生成，所有已签发 token 立即失效
+  #   生成：openssl rand -hex 32
+  auth_key: "<openssl rand -hex 32 的输出>"
+  auth:
+    enabled: true
+    # ⚠ 必须为空：白名单设备不校验 token，等于免密通道
+    allowed_devices: []
+    # 可选，默认 30 天
+    expire_seconds: 604800
+
+log:
+  log_level: INFO
+  log_dir: tmp
+  log_file: server.log
+
+# 角色人设：改成你自己的 bot
+prompt: |
+  You are a helpful desktop bot. Keep answers short and conversational.
+
+# 想改哪个模块，就在这里写 selected_module + 对应 provider 的配置块
+selected_module:
+  VAD: SileroVAD      # 本地模型，必须挂 models/snakers4_silero-vad
+  ASR: FunASR         # 本地模型，必须挂 models/SenseVoiceSmall
+  LLM: ChatGLMLLM
+  VLLM: ChatGLMVLLM
+  TTS: EdgeTTS
+  # 记忆：nomem / mem_local_short / powermem / mem0ai / mem_report_only
+  # 选择依据见 my_explorations/docs/memory-providers-standalone.md
+  Memory: mem_local_short
+  Intent: function_call
+
+LLM:
+  ChatGLMLLM:
+    type: openai
+    model_name: glm-4-flash
+    url: https://open.bigmodel.cn/api/paas/v4/
+    api_key: "<你的 LLM api key>"
+
+VLLM:
+  ChatGLMVLLM:
+    type: openai
+    model_name: glm-4v-flash
+    url: https://open.bigmodel.cn/api/paas/v4/
+    api_key: "<你的视觉模型 api key>"
+
+ASR:
+  FunASR:
+    type: fun_local
+    model_dir: models/SenseVoiceSmall
+    output_dir: tmp/
+    language: auto
+
+TTS:
+  EdgeTTS:
+    type: edge
+    voice: en-US-AriaNeural
+    output_dir: tmp/
+
+Memory:
+  # 本地总结记忆：数据只写 data/.memory.yaml，不上传任何服务端
+  mem_local_short:
+    type: mem_local_short
+    llm: ChatGLMLLM
+
+# 不想要联网插件时把 functions 删掉（get_weather / web_search 都需要自己的 key）
+Intent:
+  function_call:
+    type: function_call
+    functions:
+      - get_weather
+      - play_music

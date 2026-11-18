@@ -1,18 +1,23 @@
 # log-viewer — 独立实时日志面板
 
-**职责：** 在浏览器里实时看整个 desk-bot 栈的日志，一个页面里同时聚合：
+**职责：** 在浏览器里实时看单模块(standalone)后端的日志。一个页面里同时聚合两个来源，
+都是同一个容器 `xiaozhi-esp32-server` 的输出：
 
 | 源 (name) | 类型 | 指向 | 内容 |
 |---|---|---|---|
-| `server` | docker | 容器 `xiaozhi-esp32-server` | 机器人后端（VAD/ASR/LLM/TTS/HTTP/MCP） |
-| `web` | docker | 容器 `xiaozhi-esp32-server-web` | 智控台 / manager-api |
-| `runtime` | file | `main/digital-human/wakeword_runtime/logs/wakeword-runtime.log` | digital-human 唤醒词运行时 |
+| `server` | docker | 容器 `xiaozhi-esp32-server` | `docker logs`：VAD/ASR/LLM/TTS/HTTP/MCP 全量 stdout |
+| `server.log` | file | `main/xiaozhi-server/tmp/server.log` | 同一进程写入的日志文件（容器 `tmp/` 挂到宿主机） |
+
+两个源互补：`docker logs` 能看到进程启动/崩溃，`server.log` 保留更久、不随容器重建消失。
+重复的行在页面里按时间并排出现，用源过滤即可只留一个。
 
 面板会把收到的每一行**自动落盘**（按天 + 按源分文件，带保留期），并按
 `session_id` **自动归属到会话**；页面可以只看某个会话，也可以把所有会话折叠成分组视图。
 
-**不依赖** `main/digital-human` 和 `my_explorations/server` 的代码，只读它们的日志：
-digital-human 不开、后端不跑，面板本身照样能启动（缺的源会提示）。
+**不依赖**被测后端是否在跑：后端没起时面板照常启动，源状态显示断开，起来后自动接上。
+
+> 智控台(`xiaozhi-esp32-server-web`) 和 digital-human 的源已随对应模块一起移除，
+> 因为 standalone 部署里根本没有这两个容器/进程。
 
 ## 快速开始
 
@@ -37,7 +42,7 @@ python3 my_explorations/log-viewer/log_viewer.py --port 8007
 
 ## 端口
 
-默认 **8007**（8006 是 digital-human 的页面，两者互不影响）。
+默认 **8007**。
 
 ```sh
 LOG_VIEWER_PORT=8010 my_explorations/log-viewer/log-viewer.sh start
@@ -71,13 +76,13 @@ LOG_VIEWER_PORT=8010 my_explorations/log-viewer/log-viewer.sh start
       }
     },
     {
-      "name": "web", "kind": "docker", "target": "xiaozhi-esp32-server-web", "tail": 20,
+      "name": "server.log", "kind": "file", "target": "main/xiaozhi-server/tmp/server.log",
       "session": {
-        "id": "会话\\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\s*的聊天记录总结",
-        "sticky": false
+        "id": "\"session_id\"\\s*:\\s*\"([^\"]+)\"",
+        "device": "'device-id':\\s*'([^']+)'",
+        "end": "客户端断开连接", "sticky": true
       }
-    },
-    { "name": "runtime", "kind": "file", "target": "main/digital-human/wakeword_runtime/logs/wakeword-runtime.log" }
+    }
   ]
 }
 ```
@@ -156,12 +161,6 @@ grep -h '识别文本' my_explorations/log-viewer/logs/*/server.jsonl
 > 全局行可能被算到最近那个会话里。这时把 `sticky` 设为 `false`，只标记明确带
 > `session_id` 的行。
 
-`web` 源就是一个 `sticky: false` 的例子：manager-api 的总结日志自带会话 id
-（`开始生成会话 <uuid> 的聊天记录总结` / `成功保存会话 <uuid> … 到智能体`），
-用正则把 uuid 抠出来即可。这样**断线之后的总结、写入记忆**也会挂在同一会话下，
-和 `server` 源的 VAD/ASR/LLM/TTS 行一起看。注意 `sticky` 必须为 `false` ——
-智控台的调度/DEBUG 行太多，粘滞会把它们全部算给最后一个会话。
-
 检查解析结果：
 
 ```sh
@@ -172,7 +171,8 @@ python3 my_explorations/log-viewer/log_viewer.py --list-sources
 
 - 源过滤（按 `sources.json` 动态生成）、级别过滤（DEBUG/INFO/WARN/ERROR）
 - 阶段过滤：`VAD / ASR / LLM / TTS / MEM / HTTP / MCP / WAKE / SYS`（按行内容自动分类）
-  - `MEM` = 记忆线：连接时的 `初始化组件: memory成功 …`、断线后的 `聊天记录总结`、`Save memory successful`、`summaryMemory` / `saveMemory`
+  - `MEM` = 记忆线：连接时的 `初始化组件: memory成功 …`、断线后的 `Save memory successful`、`summaryMemory` / `saveMemory`
+- 工具调用/结果（`工具调用:` / `工具结果:`）直接以 `INFO` 行出现，这是 standalone 下替代智控台聊天记录的唯一审计入口
 - **会话过滤**：`全部 / 未归属 / #<session_id>`，下拉里带会话**开始时间**（`MM-DD HH:MM:SS`）和设备 MAC
   - 下拉列表启动时会扫描录制文件，回填**保留期内见过的所有会话**，不再只限 `replay_recent` 那几帧
   - 选中一个不在当前页面缓冲区里的历史会话时，会按需从 `/api/recordings/...` 加载它的帧（不会一次性把全部录制塞进页面）
@@ -213,9 +213,9 @@ curl -s 'http://127.0.0.1:8007/api/recordings/2026-11-13/server?session=__none__
 PHOTO /photos/2026-11-14/16-56-22-e836ac65.jpg
 ```
 
-- 容器的 `tmp/` 已 bind-mount 到
-  `my_explorations/server/deploy/logs/`，所以主机上的原图在
-  `my_explorations/server/deploy/logs/photos/`。
+- 容器的 `tmp/` 已 bind-mount 到 `main/xiaozhi-server/tmp/`
+  （见 `../standalone/compose.standalone.yml`），所以主机上的原图在
+  `main/xiaozhi-server/tmp/photos/`。
 - 面板识别 `PHOTO /photos/...`，在日志行**最左侧**渲染缩略图；`/photos/` 是只读路由。
 - 缩略图用固定 176×99 的 16:9 盒子（`object-fit: cover`），JPEG 晚加载也不会改变行高，
   贴底自动滚动因此保持正常。
@@ -224,9 +224,8 @@ PHOTO /photos/2026-11-14/16-56-22-e836ac65.jpg
   刷满日志和录制文件。
 - 如果部署目录不同，给**面板进程**设置 `XIAOZHI_PHOTO_DIR=/path/to/photos`；
   给**服务端容器**设置同名环境变量时则用容器内路径（默认 `tmp/photos`）。
-- 需要按会话归档日志和照片时，用
-  [`../server/iac/split-sessions.py`](../server/iac/split-sessions.py)，
-  产物在 `../server/deploy/logs/sessions/`（见 [server README](../server/README.md)）。
+- 需要按会话归档日志和照片时，直接用面板自己的录制文件
+  （`logs/<date>/server.jsonl` + `/api/recordings`），无需额外脚本。
 
 ## 排障
 
@@ -246,5 +245,5 @@ PHOTO /photos/2026-11-14/16-56-22-e836ac65.jpg
 | 组件 | 属于 | 关系 |
 |---|---|---|
 | 日志面板（本目录） | 本目录 | 独立进程，只读日志；录制写在 `logs/` |
-| digital-human 页面 / 唤醒词 (:8006) | `../digital-human/` | 面板消费它的 `wakeword-runtime.log`；digital-human 不再自带日志页 |
-| 机器人后端 / 智控台 / MySQL / Redis | `../server/` | 面板消费两个容器的 `docker logs` |
+| 机器人后端 | `../../main/xiaozhi-server/` | 提供 `docker logs` 和 `tmp/server.log`，面板只读不改 |
+| 容器编排 | `../standalone/` | `compose.standalone.yml` 负责把容器 `tmp/` 挂到宿主机 |
