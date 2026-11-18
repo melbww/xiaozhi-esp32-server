@@ -200,7 +200,7 @@ docker exec xiaozhi-esp32-server grep -n 'self.bitrate' \
 
 | Knob | Default | Effect |
 |---|---|---|
-| `opus.bitrate` | `32000` (upstream `24000`) | Main fidelity lever. 24k = call quality; 32k noticeably cleaner (+32% bytes); 48k diminishing returns on small speakers |
+| `opus.bitrate` | `32000` (upstream `24000`) | Main fidelity lever. Measured SNR: 24k=21.3 dB, 32k=24.3 dB, 48k=29.0 dB, 64k=30.3 dB (48k→64k only +1.3 dB). 16 kHz caps frequency content at 8 kHz regardless, so bitrate buys accuracy, not bandwidth |
 | `say -r` (rate) | EN `140`, ZH `180` | Speaking speed only, **not** quality |
 | Voice choice | EN `Zoe (Premium)`, ZH `Yue (Premium)` | Timbre. All Apple voices cap at 22050 Hz |
 
