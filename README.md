@@ -1,28 +1,51 @@
-[![Banners](docs/images/banner1.png)](https://github.com/xinnan-tech/xiaozhi-esp32-server)
+# 小智后端服务 · standalone-cloud 分支
+
+> **这个分支只保留单模块(standalone)云端部署需要的内容。**
+> 已移除 `manager-api` / `manager-web` / `manager-mobile`、MySQL/Redis、
+> digital-human，以及 Python 里的智控台(API 模式)代码路径。
+> 原始完整仓库见分支 `pg4` 和上游 <https://github.com/xinnan-tech/xiaozhi-esp32-server>。
+
+## 从这里开始
+
+| 我想… | 看这里 |
+|---|---|
+| 跑起来（本机或云主机） | [standalone-deployment.md](my_explorations/docs/standalone-deployment.md) / [../standalone/README.md](my_explorations/standalone/README.md) |
+| 公网暴露前的鉴权与网络边界 | `my_explorations/docs/standalone-cloud-auth.md` |
+| 选记忆模块（nomem / mem_local_short / powermem / mem0ai） | `my_explorations/docs/memory-providers-standalone.md` |
+| 边跑边看机器人日志 | `my_explorations/log-viewer/README.md`（`:8007`） |
+| 理解整体结构 | `my_explorations/mental-model/README.md` |
+
+```sh
+cp my_explorations/standalone/config.example.yaml main/xiaozhi-server/data/.config.yaml
+# 改 auth_key / websocket / vision_explain / api_key
+my_explorations/standalone/standalone.sh up
+my_explorations/log-viewer/log-viewer.sh start && open http://127.0.0.1:8007/logs.html
+```
+
+---
+
+下面保留上游 README 原文，用于查询模型/组件支持列表；其中提到的智控台、
+数字人、全模块部署等章节在本分支不适用。
+
+---
 
 <h1 align="center">小智后端服务xiaozhi-esp32-server</h1>
 
 <p align="center">
 本项目基于人机共生智能理论和技术研发智能终端软硬件体系<br/>为开源智能硬件项目
 <a href="https://github.com/78/xiaozhi-esp32">xiaozhi-esp32</a>提供后端服务<br/>
-根据<a href="https://ccnphfhqs21z.feishu.cn/wiki/M0XiwldO9iJwHikpXD5cEx71nKh">小智通信协议</a>使用Python、Java、Vue实现<br/>
+根据<a href="https://ccnphfhqs21z.feishu.cn/wiki/M0XiwldO9iJwHikpXD5cEx71nKh">小智通信协议</a>使用 Python 实现（本分支只保留 Python 服务端）<br/>
 支持MQTT+UDP协议、Websocket协议、MCP接入点、声纹识别、知识库
 </p>
 
 <p align="center">
 <a href="./docs/FAQ.md">常见问题</a>
 · <a href="https://github.com/xinnan-tech/xiaozhi-esp32-server/issues">反馈问题</a>
-· <a href="./README.md#%E9%83%A8%E7%BD%B2%E6%96%87%E6%A1%A3">部署文档</a>
+· <a href="./my_explorations/docs/standalone-deployment.md">部署文档</a>
 · <a href="https://github.com/xinnan-tech/xiaozhi-esp32-server/releases">更新日志</a>
 </p>
 
 <p align="center">
-  <a href="./README.md"><img alt="简体中文版自述文件" src="https://img.shields.io/badge/简体中文-DBEDFA"></a>
-  <a href="./docs/readme/README_en.md"><img alt="README in English" src="https://img.shields.io/badge/English-DFE0E5"></a>
-  <a href="./docs/readme/README_vi.md"><img alt="Tiếng Việt" src="https://img.shields.io/badge/Tiếng Việt-DFE0E5"></a>
-  <a href="./docs/readme/README_de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-DFE0E5"></a>
-  <a href="./docs/readme/README_pt_BR.md"><img alt="Português (Brasil)" src="https://img.shields.io/badge/Português (Brasil)-DFE0E5"></a>
-  <a href="./docs/readme/README_es.md"><img alt="Español" src="https://img.shields.io/badge/Español-DFE0E5"></a>
   <a href="https://github.com/xinnan-tech/xiaozhi-esp32-server/releases">
     <img alt="GitHub Contributors" src="https://img.shields.io/github/v/release/xinnan-tech/xiaozhi-esp32-server?logo=docker" />
   </a>
@@ -34,14 +57,6 @@
   </a>
 </p>
 
-<p align="center">
-Spearheaded by Professor Siyuan Liu's Team (South China University of Technology)
-</br>
-刘思源教授团队主导研发（华南理工大学）
-</br>
-<img src="./docs/images/hnlg.jpg" alt="华南理工大学" width="50%">
-</p>
-
 ---
 
 ## 适用人群 👥
@@ -49,7 +64,7 @@ Spearheaded by Professor Siyuan Liu's Team (South China University of Technology
 本项目需要配合 ESP32 硬件设备使用。如果您已经购买了 ESP32 相关硬件，且成功对接过虾哥部署的后端服务，并希望独立搭建自己的
 `xiaozhi-esp32` 后端服务，那么本项目非常适合您。
 
-想看使用效果？请猛戳视频 🎥
+> 演示视频与截图墙依赖上游 `docs/images/`，本分支已移除；想看效果请访问上游 README。
 
 <table>
   <tr>
@@ -163,27 +178,26 @@ Spearheaded by Professor Siyuan Liu's Team (South China University of Technology
 
 ## 部署文档
 
-![Banners](docs/images/banner2.png)
-
-本项目提供两种部署方式，请根据您的具体需求选择：
+本分支只剩**单模块(standalone)** 一种部署方式：配置在文件里，不需要数据库。
 
 #### 🚀 部署方式选择
-| 部署方式 | 特点 | 适用场景 | 部署文档 | 配置要求 | 视频教程 | 
-|---------|------|---------|---------|---------|---------|
-| **最简化安装** | 智能对话、单智能体管理 | 低配置环境，数据存储在配置文件，无需数据库 | [①Docker版](./docs/Deployment.md#%E6%96%B9%E5%BC%8F%E4%B8%80docker%E5%8F%AA%E8%BF%90%E8%A1%8Cserver) / [②源码部署](./docs/Deployment.md#%E6%96%B9%E5%BC%8F%E4%BA%8C%E6%9C%AC%E5%9C%B0%E6%BA%90%E7%A0%81%E5%8F%AA%E8%BF%90%E8%A1%8Cserver)| 本地跑 `FunASR` 较耗内存，全部走 API 时资源占用低 | - | 
-| **全模块安装** | 智能对话、多用户管理、多智能体管理、智控台界面操作 | 完整功能体验，数据存储在数据库 |[①Docker版](./docs/Deployment_all.md#%E6%96%B9%E5%BC%8F%E4%B8%80docker%E8%BF%90%E8%A1%8C%E5%85%A8%E6%A8%A1%E5%9D%97) / [②源码部署](./docs/Deployment_all.md#%E6%96%B9%E5%BC%8F%E4%BA%8C%E6%9C%AC%E5%9C%B0%E6%BA%90%E7%A0%81%E8%BF%90%E8%A1%8C%E5%85%A8%E6%A8%A1%E5%9D%97) / [③源码部署自动更新教程](./docs/dev-ops-integration.md) | 本地跑 `FunASR` 较耗内存，另需数据库资源，全部走 API 时资源占用低| [本地源码启动视频教程](https://www.bilibili.com/video/BV1wBJhz4Ewe) | 
+| 部署方式 | 特点 | 适用场景 | 部署文档 | 配置要求 |
+|---------|------|---------|---------|---------|
+| **单模块安装 (standalone)** | 智能对话、单智能体、配置文件即配置 | 个人 bot / 云主机 | [Docker 与源码两种跑法](./my_explorations/docs/standalone-deployment.md) | 本地跑 `FunASR` 较耗内存，全部走 API 时资源占用低 |
+
+```sh
+cp my_explorations/standalone/config.example.yaml main/xiaozhi-server/data/.config.yaml
+my_explorations/standalone/standalone.sh up
+```
 
 常见问题及相关教程，可参考[这个链接](./docs/FAQ.md)
 
-> 💡 提示：以下是按最新代码部署后的测试平台，有需要可烧录测试，并发为6个，每天会清空数据。
+> 💡 提示：上游提供的公共测试平台包含智控台，与本分支无关；本分支部署后
+> 直接用你自己的 OTA/WS 地址。验证自己的服务：
 
 ```
-智控台地址: https://2662r3426b.vicp.fun
-智控台(h5版): https://2662r3426b.vicp.fun/h5/index.html
-
-服务测试工具： https://2662r3426b.vicp.fun/test/
-OTA接口地址: https://2662r3426b.vicp.fun/xiaozhi/ota/
-Websocket接口地址: wss://2662r3426b.vicp.fun/xiaozhi/v1/
+OTA接口地址:       http://<你的公网IP或域名>:8003/xiaozhi/ota/
+Websocket接口地址: ws://<你的公网IP或域名>:8000/xiaozhi/v1/
 ```
 
 #### 🚩 配置说明和推荐
@@ -212,7 +226,7 @@ Websocket接口地址: wss://2662r3426b.vicp.fun/xiaozhi/v1/
 
 | 工具名称 | 位置 | 使用方法 | 功能说明 |
 |:---:|:---|:---:|:---:|
-| 音频交互测试工具 | main》digital-human》index.html | 在 `main/digital-human` 按其 README 装好依赖后执行 `python start.py`，然后访问 `http://127.0.0.1:8006/index.html` | 测试音频播放和接收功能，验证Python端音频处理是否正常 |
+| 音频交互测试（仅上游） | — | 上游用 `main/digital-human` 的浏览器模拟器测试；本分支已移除该模块 | 需要网页端试听时请用上游完整仓库 |
 | 模型响应测试工具 | main》xiaozhi-server》performance_tester.py | 执行 `python performance_tester.py` | 测试ASR(语音识别)、LLM(大模型)、VLLM(视觉模型)、TTS(语音合成)等核心模块的响应速度 |
 
 > 💡 提示：测试模型速度时，只会测试配置了密钥的模型。

@@ -1,21 +1,21 @@
-.PHONY: test test-fast test-python test-java test-web help
+.PHONY: test test-python check help
 
 help:
-	@echo "make test-fast   - run all fast unit tests (default)"
-	@echo "make test        - alias for test-fast"
-	@echo "make test-python - pytest in main/xiaozhi-server"
-	@echo "make test-java   - mvn test in main/manager-api"
-	@echo "make test-web    - npm run test:unit in main/manager-web"
+	@echo "make test   - pytest in main/xiaozhi-server (default)"
+	@echo "make check  - load data/.config.yaml and validate selected_module"
+	@echo "make up     - build + start the standalone container"
+	@echo "make logs   - follow container logs"
 
-test: test-fast
-
-test-fast: test-python test-java test-web
+test: test-python
 
 test-python:
 	cd main/xiaozhi-server && python -m pytest -x -q
 
-test-java:
-	cd main/manager-api && mvn -B -q test -DfailIfNoTests=false
+check:
+	my_explorations/standalone/standalone.sh check
 
-test-web:
-	cd main/manager-web && npm ci --no-audit --no-fund && npm test
+up:
+	my_explorations/standalone/standalone.sh up
+
+logs:
+	my_explorations/standalone/standalone.sh logs

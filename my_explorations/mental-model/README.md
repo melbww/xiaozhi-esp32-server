@@ -1,5 +1,10 @@
 # 🧠 心智模型:xiaozhi-esp32-server 全系统
 
+> ⚠️ **本分支（standalone-cloud）已裁剪**：`manager-api` / `manager-web` / `manager-mobile` /
+> MySQL / Redis / digital-human 都已移除，配置只剩 `config.yaml` + `data/.config.yaml`。
+> 下面文档里的“控制面”部分当作上游背景知识阅读；当前架构请看
+> [standalone 部署](../docs/standalone-deployment.md)。
+
 > 目标:让你在动手改代码之前,先在脑子里装下一张完整的系统地图。
 > 这套文档基于**实际代码**梳理(不只是 README),所有路径可直接跳转。
 > 文档序号即建议阅读顺序。
@@ -8,7 +13,7 @@
 |------|------|
 | [01 系统总览与两大平面](01-system-overview.md) | 组件、端口、两条主线的全局图 |
 | [02 xiaozhi-server 核心引擎](02-xiaozhi-server.md) | ⭐ 最重要:配置分层、Provider 模式、插件、语音流水线 |
-| [03 manager-api 管理后端](03-manager-api.md) | 配置的唯一真源、模块化后端、安全与引导 |
+| ~~03 manager-api 管理后端~~ | 本分支已移除；保留在上游 / `pg4` 分支 |
 | [04 设备协议](04-device-protocol.md) | 设备 ↔ 服务器之间的"语言"(WebSocket 消息) |
 | [05 定制指南](05-customization-guide.md) | "我想改 X" → 去改哪个文件 |
 
@@ -81,5 +86,5 @@ flowchart TB
 ## 其它探索文档
 
 - [组件关系图](../docs/component-relationships.md)
-- [数字人 → ESP32 迁移](../docs/digital-human-to-esp32-migration.md)
-- [digital-human 上手记录](../digital-human/README.md)
+- [standalone 云端部署](../docs/standalone-deployment.md)
+- [鉴权与网络边界](../docs/standalone-cloud-auth.md)

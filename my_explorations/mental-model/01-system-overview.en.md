@@ -61,7 +61,7 @@ flowchart LR
 
 It's half in the device layer (the browser plays the ESP32 role over the same protocol) and half
 self-contained (the local wake-word runtime on port 8006). See the
-[digital-human README](../digital-human/README.md) for details.
+(module removed on this branch — see the upstream repo.)
 Remember: **it is an "ESP32 without hardware"** — the best tool for debugging the engine layer.
 
 ## 5. Key takeaways (important for customization)
