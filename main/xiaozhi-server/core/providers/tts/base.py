@@ -308,7 +308,10 @@ class TTSProviderBase(ABC):
         # 根据conn的sample_rate创建编码器，如果子类已经创建则不覆盖（IndexTTS接口返回为24kHZ-待重采样处理）
         if not hasattr(self, 'opus_encoder') or self.opus_encoder is None:
             self.opus_encoder = opus_encoder_utils.OpusEncoderUtils(
-                sample_rate=conn.sample_rate, channels=1, frame_size_ms=60
+                sample_rate=conn.sample_rate,
+                channels=1,
+                frame_size_ms=60,
+                bitrate=int((conn.config.get("opus") or {}).get("bitrate", 32000)),
             )
 
         # tts 消化线程

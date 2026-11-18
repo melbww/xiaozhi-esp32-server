@@ -132,6 +132,21 @@ that is how you see what the bot heard, thought and said.
 Every tool call is recorded in `server.log` (`工具调用:` / `工具结果:`), which is
 the standalone replacement for the console's chat history.
 
+**Which command after which edit** — getting this wrong makes fixes appear to
+do nothing, because both of these silently keep running the old code:
+
+| You changed | Run | Why |
+|---|---|---|
+| `data/.config.yaml` | `standalone.sh restart` | Config is cached with `ttl=None`, and read once per process |
+| Python under `main/xiaozhi-server/` | `standalone.sh up` | `Dockerfile-server` COPYs the source; only `data/`, `tmp/`, `models/` are bind-mounted |
+
+Confirm what is actually running before debugging further:
+
+```sh
+docker exec xiaozhi-esp32-server grep -n 'self.bitrate' \
+  /opt/xiaozhi-esp32-server/core/utils/opus_encoder_utils.py
+```
+
 Config changes: edit `data/.config.yaml`, then **always**
 `standalone.sh restart` (~20 s). The process caches the merged config with
 `ttl=None` (`core/utils/cache/config.py`, `CacheType.CONFIG`), so edits have

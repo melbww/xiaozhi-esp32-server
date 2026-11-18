@@ -182,6 +182,28 @@ grep 'voice=' my_explorations/local-say-tts/local-say-tts.log | tail
 
 ---
 
+## Trap 4 — code edits are baked into the image
+
+`Dockerfile-server` uses `COPY main/xiaozhi-server .`, and the compose file
+bind-mounts only `data/`, `tmp/` and `models/`. So a Python edit is **not**
+picked up by `standalone.sh restart` — it needs `standalone.sh up` (rebuild).
+
+Symptom: you fix a bug, restart, and the old behaviour persists. Check the file
+*inside* the container:
+
+```sh
+docker exec xiaozhi-esp32-server grep -n 'self.bitrate' \
+  /opt/xiaozhi-esp32-server/core/utils/opus_encoder_utils.py
+```
+
+## Audio quality knobs (after the bugs are fixed)
+
+| Knob | Default | Effect |
+|---|---|---|
+| `opus.bitrate` | `32000` (upstream `24000`) | Main fidelity lever. 24k = call quality; 32k noticeably cleaner (+32% bytes); 48k diminishing returns on small speakers |
+| `say -r` (rate) | EN `140`, ZH `180` | Speaking speed only, **not** quality |
+| Voice choice | EN `Zoe (Premium)`, ZH `Yue (Premium)` | Timbre. All Apple voices cap at 22050 Hz |
+
 ## Current voice configuration
 
 | Language | Voice | Rate |

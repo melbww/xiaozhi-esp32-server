@@ -13,7 +13,7 @@ from typing import Optional, Callable, Any
 class OpusEncoderUtils:
     """PCM到Opus的编码器"""
 
-    def __init__(self, sample_rate: int, channels: int, frame_size_ms: int):
+    def __init__(self, sample_rate: int, channels: int, frame_size_ms: int, bitrate: int = 32000):
         """
         初始化Opus编码器
 
@@ -31,7 +31,10 @@ class OpusEncoderUtils:
         self.total_frame_size = self.frame_size * channels
 
         # 比特率和复杂度设置
-        self.bitrate = 24000  # bps
+        # 上游默认 24000bps 是通话级，16kHz 单声道语音会有明显压缩感；
+        # 32000bps 在不明显增加带宽的前提下更清晰（+32% 流量）。
+        # 可用 config.yaml 的 opus.bitrate 覆盖，例如高保真场景设 48000。
+        self.bitrate = bitrate  # bps
         self.complexity = 10  # 最高质量
 
         # 缓冲区初始化为空
