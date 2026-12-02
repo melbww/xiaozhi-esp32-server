@@ -1,0 +1,49 @@
+# 单模块(standalone)部署：只有 xiaozhi-server 一个容器
+#
+# 与上游 docker-compose.yml 的区别：
+#   - 镜像改为本仓库自建（Dockerfile-server），不再拉取上游镜像
+#   - models/ 同时挂 silero VAD 和 SenseVoiceSmall ASR，两个都是本地推理
+#   - data/ 挂出来后，.config.yaml 和 .memory.yaml 都留在宿主机上
+#
+# 用法（在仓库根目录）：
+#   my_explorations/standalone/standalone.sh up      # build + up
+#   my_explorations/standalone/standalone.sh logs    # 跟日志
+#   my_explorations/standalone/standalone.sh down
+#
+# 注意：端口只绑定在 127.0.0.1 时，云端设备连不上；对外暴露请参考
+# my_explorations/docs/standalone-cloud-auth.md 的 L2（安全组 / 隧道 / 反代）。
+
+services:
+  xiaozhi-esp32-server:
+    build:
+      context: ../..
+      dockerfile: Dockerfile-server
+    image: xiaozhi-esp32-server:standalone
+    container_name: xiaozhi-esp32-server
+    restart: always
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      - TZ=UTC
+    ports:
+      # ws服务端
+      - "8000:8000"
+      # http服务端：OTA(单模块) + 视觉分析
+      - "8003:8003"
+    volumes:
+      # 配置文件 + 记忆文件
+      - ../../main/xiaozhi-server/data:/opt/xiaozhi-esp32-server/data
+      # 密钥（AUTH_KEY / *_API_KEY）：以只读文件挂载，不进镜像层
+      # .dockerignore 排除了 .env，所以不会被打包进 image；这里单独挂进来。
+      - ../../main/xiaozhi-server/.env:/opt/xiaozhi-esp32-server/.env:ro
+      # 本地模型：VAD
+      - ../../main/xiaozhi-server/models/snakers4_silero-vad:/opt/xiaozhi-esp32-server/models/snakers4_silero-vad
+      # 本地模型：ASR（SenseVoiceSmall，约 900MB）
+      - ../../main/xiaozhi-server/models/SenseVoiceSmall:/opt/xiaozhi-esp32-server/models/SenseVoiceSmall
+      # 日志落盘，容器重建不丢（配合 log-viewer / split-sessions 使用）
+      - ../../main/xiaozhi-server/tmp:/opt/xiaozhi-esp32-server/tmp
+    logging:
+      driver: json-file
+      options:
+        max-size: "32m"
+        max-file: "3"

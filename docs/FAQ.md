@@ -61,9 +61,9 @@ VAD:
 
 ### 7、部署相关教程
 1、[如何进行最简化部署](./Deployment.md)<br/>
-2、[如何进行全模块部署](./Deployment_all.md)<br/>
-3、[如何部署MQTT网关开启MQTT+UDP协议](./mqtt-gateway-integration.md)<br/>
-4、[如何自动拉取本项目最新代码自动编译和启动](./dev-ops-integration.md)<br/>
+2、如何进行全模块部署（本分支已移除，见上游）<br/>
+3、如何部署MQTT网关开启MQTT+UDP协议（本分支已移除，见上游）<br/>
+4、如何自动拉取本项目最新代码自动编译和启动（本分支已移除，见上游）<br/>
 5、[如何与Nginx集成](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues/791)<br/>
 6、[修改代码后怎么编译自己的Docker镜像](./docker-build.md)<br/>
 
@@ -73,7 +73,7 @@ VAD:
 3、[单模块部署如何配置固件OTA自动升级](./ota-upgrade-guide.md)<br/>
 
 ### 9、拓展相关教程
-1、[如何开启手机号码注册智控台](./ali-sms-integration.md)<br/>
+1、如何开启手机号码注册智控台（本分支已移除，见上游）<br/>
 2、[如何集成HomeAssistant实现智能家居控制](./homeassistant-integration.md)<br/>
 3、[如何开启视觉模型实现拍照识物](./mcp-vision-integration.md)<br/>
 4、[如何部署MCP接入点](./mcp-endpoint-enable.md)<br/>
@@ -89,14 +89,14 @@ VAD:
 14、[如何开启联网搜索功能](./web-search-integration.md)<br/>
 
 ### 10、数字人相关教程
-1、[数字人digital-human启动方法](./digital-human-wakeword.md)<br/>
-2、[如何在N100迷你主机上部署数字人digital-human](./all-in-one-digital-human-setup.md)<br/>
+1、数字人digital-human启动方法（本分支已移除，见上游）<br/>
+2、如何在N100迷你主机上部署数字人digital-human（本分支已移除，见上游）<br/>
 
 ### 11、语音克隆、本地语音部署相关教程
 1、[如何在智控台克隆音色](./huoshan-streamTTS-voice-cloning.md)<br/>
 2、[如何部署集成index-tts本地语音](./index-stream-integration.md)<br/>
 3、[如何部署集成fish-speech本地语音](./fish-speech-integration.md)<br/>
-4、[如何部署集成PaddleSpeech本地语音](./paddlespeech-deploy.md)<br/>
+4、如何部署集成PaddleSpeech本地语音（本分支已移除，见上游）<br/>
 
 ### 12、性能测试教程
 1、[各组件速度测试指南](./performance_tester.md)<br/>
@@ -105,3 +105,20 @@ VAD:
 ### 13、更多问题，可联系我们反馈 💬
 
 可以在[issues](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues)提交您的问题。
+
+---
+
+## 本分支（standalone-cloud）说明
+
+本分支只保留单模块部署，下面这些问题相关的文档已移除：
+
+| 问题 | 上游文档 |
+|---|---|
+| 全模块部署 / 智控台搭建 | `Deployment_all.md`、`dev-ops-integration.md` |
+| 阿里云短信注册 | `ali-sms-integration.md` |
+| MQTT 网关指令下发 | `mqtt-gateway-integration.md` |
+| 数字人模拟器 / 唤醒词 | `digital-human-wakeword.md`、`all-in-one-digital-human-setup.md` |
+| 离线 TTS 部署 | `paddlespeech-deploy.md` |
+
+当前部署方式见 [Deployment.md](./Deployment.md) 与
+[standalone-deployment.md](../my_explorations/docs/standalone-deployment.md)。

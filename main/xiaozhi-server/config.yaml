@@ -27,15 +27,19 @@ server:
   vision_explain: http://你的ip或者域名:端口号/mcp/vision/explain
   # OTA返回信息时区偏移量
   timezone_offset: +8
+  # 签名密钥：ota下发的token、websocket鉴权、视觉接口都用它
+  # ⚠ 单模块部署必须固定一个值（openssl rand -hex 32）。留空时启动会随机生成，
+  #   重启后所有已签发的 token 立即失效，设备要重新 OTA 才能连上。
+  auth_key: ""
   # 认证配置
   auth:
     # 是否启用认证
     enabled: false
     # 白名单设备ID列表
     # 如果属于白名单内的设备，不校验token，直接放行
-    allowed_devices:
-      - "11:22:33:44:55:66"
- # MQTT网关配置，用于通过OTA下发到设备，根据mqtt_gateway的.env文件配置，格式为host:port
+    # ⚠ 公网部署时必须留空：白名单里的设备等于免凭证进入，而 Device-Id 是明文 header
+    allowed_devices: []
+  # MQTT网关配置，用于通过OTA下发到设备，根据mqtt_gateway的.env文件配置，格式为host:port
   mqtt_gateway: null
   # MQTT签名密钥，用于生成MQTT连接密码，根据mqtt_gateway的.env文件配置
   mqtt_signature_key: null

@@ -1,39 +1,23 @@
-import asyncio
 import json
 from typing import Dict, Any
 
 from core.handle.textMessageHandler import TextMessageHandler
 from core.handle.textMessageType import TextMessageType
-from core.providers.tools.device_mcp import handle_mcp_message
 
 TAG = __name__
 
 class ServerTextMessageHandler(TextMessageHandler):
-    """MCP消息处理器"""
+    """服务端控制消息处理器
+
+    单模块部署没有智控台，也就没有 server.secret 校验：只有已经通过
+    WebSocket 鉴权（server.auth）的连接才能走到这里。
+    """
 
     @property
     def message_type(self) -> TextMessageType:
         return TextMessageType.SERVER
 
     async def handle(self, conn, msg_json: Dict[str, Any]) -> None:
-        # 如果配置是从API读取的，则需要验证secret
-        if not conn.read_config_from_api:
-            return
-        # 获取post请求的secret
-        post_secret = msg_json.get("content", {}).get("secret", "")
-        secret = conn.config["manager-api"].get("secret", "")
-        # 如果secret不匹配，则返回
-        if post_secret != secret:
-            await conn.websocket.send(
-                json.dumps(
-                    {
-                        "type": "server",
-                        "status": "error",
-                        "message": "服务器密钥验证失败",
-                    }
-                )
-            )
-            return
         # 动态更新配置
         if msg_json["action"] == "update_config":
             try:
@@ -51,7 +35,7 @@ class ServerTextMessageHandler(TextMessageHandler):
                     )
                     return
 
-                if not await conn.server.update_config():
+                if not conn.server.reload_config():
                     await conn.websocket.send(
                         json.dumps(
                             {

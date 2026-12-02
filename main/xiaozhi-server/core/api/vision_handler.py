@@ -1,11 +1,9 @@
 import json
-import copy
 from aiohttp import web
 from config.logger import setup_logging
 from core.api.base_handler import BaseHandler
 from core.utils.util import get_vision_url, is_valid_image_file
 from core.utils.vllm import create_instance
-from config.config_loader import get_private_config_from_api
 from core.utils.auth import AuthToken
 import base64
 from typing import Tuple, Optional
@@ -29,15 +27,10 @@ class VisionHandler(BaseHandler):
 
     def _verify_auth_token(self, request) -> Tuple[bool, Optional[str]]:
         """验证认证token"""
-        # 测试模式：允许特定测试令牌或跳过验证
+        # 只接受 OTA 下发的 Bearer token。
+        # 注意：上游曾为调试留了 Client-Id: web_test_client 直接放行的后门，
+        # 公网部署时等同于未鉴权，这里已移除。
         auth_header = request.headers.get("Authorization", "")
-        client_id = request.headers.get("Client-Id", "")
-
-        # 允许测试客户端跳过认证
-        if client_id == "web_test_client":
-            device_id = request.headers.get("Device-Id", "test_device")
-            return True, device_id
-
         if not auth_header.startswith("Bearer "):
             return False, None
 
@@ -62,7 +55,6 @@ class VisionHandler(BaseHandler):
 
             # 获取请求头信息
             device_id = request.headers.get("Device-Id", "")
-            client_id = request.headers.get("Client-Id", "")
             if device_id != token_device_id:
                 raise ValueError("设备ID与token不匹配")
             # 解析multipart/form-data请求
@@ -100,15 +92,7 @@ class VisionHandler(BaseHandler):
             # 将图片转换为base64编码
             image_base64 = base64.b64encode(image_data).decode("utf-8")
 
-            # 如果开启了智控台，则从智控台获取模型配置
-            current_config = copy.deepcopy(self.config)
-            read_config_from_api = current_config.get("read_config_from_api", False)
-            if read_config_from_api:
-                current_config = await get_private_config_from_api(
-                    current_config,
-                    device_id,
-                    client_id,
-                )
+            current_config = self.config
 
             select_vllm_module = current_config["selected_module"].get("VLLM")
             if not select_vllm_module:

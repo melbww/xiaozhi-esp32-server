@@ -1,5 +1,10 @@
 # 🧠 Mental Model: xiaozhi-esp32-server (Full System)
 
+> ⚠️ **This branch (`standalone-cloud`) is trimmed**: `manager-api` / `manager-web` /
+> `manager-mobile` / MySQL / Redis / digital-human are gone, and configuration is only
+> `config.yaml` + `data/.config.yaml`. Treat the "control plane" sections below as upstream
+> background; for the current shape see the [standalone deployment guide](../docs/standalone-deployment.md).
+
 > Goal: build a complete map of the system in your head *before* you start customizing.
 > These docs are grounded in **actual code** (not just the README); every path is a real jump-off point.
 > The numbering is the recommended reading order.
@@ -8,7 +13,7 @@
 |-----|----------|
 | [01 System Overview & Two Planes](01-system-overview.en.md) | Components, ports, and the two main flows |
 | [02 xiaozhi-server Core Engine](02-xiaozhi-server.en.md) | ⭐ Most important: config layering, Provider pattern, plugins, voice pipeline |
-| [03 manager-api Backend](03-manager-api.en.md) | Single source of truth for config, modular backend, security & bootstrap |
+| ~~03 manager-api Backend~~ | Removed on this branch; see upstream / branch `pg4` |
 | [04 Device Protocol](04-device-protocol.en.md) | The "language" between device and server (WebSocket messages) |
 | [05 Customization Guide](05-customization-guide.en.md) | "I want to change X" → go to file Y |
 
@@ -78,5 +83,5 @@ flowchart TB
 ## Other exploration docs
 
 - [Component relationships](../docs/component-relationships.md)
-- [Digital human → ESP32 migration](../docs/digital-human-to-esp32-migration.md)
-- [digital-human getting-started record](../digital-human/README.md)
+- [Standalone cloud deployment](../docs/standalone-deployment.md)
+- [Auth and network edges](../docs/standalone-cloud-auth.md)

@@ -1,0 +1,3 @@
+
+# 本机密钥（AUTH_KEY / *_API_KEY）；由 config_loader 自动读取
+.env

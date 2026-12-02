@@ -1,15 +1,7 @@
 import os
-import asyncio
+import re
 import yaml
 from collections.abc import Mapping
-from config.manage_api_client import (
-    init_service,
-    get_server_config,
-    get_agent_models,
-    get_correct_words,
-    DeviceNotFoundException,
-    DeviceBindException,
-)
 
 
 def get_project_dir():
@@ -17,15 +9,71 @@ def get_project_dir():
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
 
 
+def load_env_file(path=None):
+    """读取 KEY=VALUE 形式的 .env（不依赖 python-dotenv）
+
+    已存在的真实环境变量优先，不会被 .env 覆盖，方便容器/CI 注入。
+    找不到文件时静默返回，保持向后兼容。
+    """
+    path = path or os.path.join(get_project_dir(), ".env")
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key.startswith("export "):
+                key = key[len("export "):].strip()
+            value = value.strip().strip('"').strip("'")
+            os.environ.setdefault(key, value)
+
+
+_ENV_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-(.*?))?\}")
+
+
+def expand_env(value):
+    """把字符串里的 ${VAR} / ${VAR:-默认值} 替换成环境变量
+
+    未定义且没有默认值时保持原样（便于看出漏配），而不是静默变成空串。
+    """
+    if not isinstance(value, str):
+        return value
+
+    def _sub(m):
+        name, default = m.group(1), m.group(2)
+        if name in os.environ:
+            return os.environ[name]
+        if default is not None:
+            return default
+        return m.group(0)
+
+    return _ENV_PATTERN.sub(_sub, value)
+
+
+def expand_env_in(obj):
+    """递归替换 dict/list 里所有字符串中的 ${VAR}"""
+    if isinstance(obj, Mapping):
+        return {k: expand_env_in(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [expand_env_in(v) for v in obj]
+    return expand_env(obj)
+
+
 def read_config(config_path):
     with open(config_path, "r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
-    return config
+    return expand_env_in(config)
 
 
 async def load_config():
     """加载配置文件"""
     from core.utils.cache.manager import cache_manager, CacheType
+
+    # 先加载 .env，让 ${VAR} 能取到值（真实环境变量优先）
+    load_env_file()
 
     # 检查缓存
     cached_config = cache_manager.get(CacheType.CONFIG, "main_config")
@@ -39,71 +87,14 @@ async def load_config():
     default_config = read_config(default_config_path)
     custom_config = read_config(custom_config_path)
 
-    if custom_config.get("manager-api", {}).get("url"):
-        config = await get_config_from_api_async(custom_config)
-    else:
-        # 合并配置
-        config = merge_configs(default_config, custom_config)
+    # 单模块(standalone)部署：始终按 config.yaml + data/.config.yaml 合并
+    config = merge_configs(default_config, custom_config)
     # 初始化目录
     ensure_directories(config)
 
     # 缓存配置
     cache_manager.set(CacheType.CONFIG, "main_config", config)
     return config
-
-
-async def get_config_from_api_async(config):
-    """从Java API获取配置（异步版本）"""
-    # 初始化API客户端
-    init_service(config)
-
-    # 获取服务器配置
-    config_data = await get_server_config()
-    if config_data is None:
-        raise Exception("Failed to fetch server config from API")
-
-    config_data["read_config_from_api"] = True
-    config_data["manager-api"] = {
-        "url": config["manager-api"].get("url", ""),
-        "secret": config["manager-api"].get("secret", ""),
-    }
-    auth_enabled = config_data.get("server", {}).get("auth", {}).get("enabled", False)
-    # server的配置以本地为准
-    if config.get("server"):
-        config_data["server"] = {
-            "ip": config["server"].get("ip", ""),
-            "port": config["server"].get("port", ""),
-            "http_port": config["server"].get("http_port", ""),
-            "vision_explain": config["server"].get("vision_explain", ""),
-            "auth_key": config["server"].get("auth_key", ""),
-        }
-    config_data["server"]["auth"] = {"enabled": auth_enabled}
-    # 如果服务器没有prompt_template，则从本地配置读取
-    if not config_data.get("prompt_template"):
-        config_data["prompt_template"] = config.get("prompt_template")
-    return config_data
-
-
-async def get_private_config_from_api(config, device_id, client_id):
-    """从Java API获取私有配置"""
-    results = await asyncio.gather(
-        get_agent_models(device_id, client_id, config["selected_module"]),
-        get_correct_words(device_id),
-        return_exceptions=True,
-    )
-    agent_result = results[0]
-    correct_words = results[1] if not isinstance(results[1], Exception) else None
-
-    # 抛出业务异常
-    if isinstance(agent_result, DeviceNotFoundException):
-        raise agent_result
-    if isinstance(agent_result, DeviceBindException):
-        raise agent_result
-
-    private_config = agent_result if not isinstance(agent_result, Exception) else {}
-    if correct_words:
-        private_config["correct_words"] = correct_words
-    return private_config
 
 
 def ensure_directories(config):

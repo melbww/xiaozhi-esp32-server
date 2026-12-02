@@ -1,3 +1,13 @@
+
+my end goal is to deploy this server to the cloud for my own bot use case, 
+e.g. my_explorations/docs/standalone-cloud-auth.md
+my_explorations/docs/memory-providers-standalone.md
+...
+
+i'd prefer to use the standalone version, but now this repo has way too much contents, can you help trim down the contents to only the most essential parts for me to deploy a standalone server in the cloud, 
+keep the monitoring bit /Users/wenwu/work/xiaozhi-esp32-server/my_explorations/log-viewer/ , which will be useful for debugging and observing the bot's behavior
+
+---
 i saw there there are memory configs like below for the bot, create a series of excalidraw diagrams to illustrate them to help me build mental models
 
 Memory_nomem

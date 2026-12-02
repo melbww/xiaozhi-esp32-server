@@ -10,7 +10,7 @@ from core.providers.tts.dto.dto import ContentType
 from core.handle.helloHandle import checkWakeupWords
 from plugins_func.register import Action, ActionResponse
 from core.handle.sendAudioHandle import send_stt_message
-from core.handle.reportHandle import enqueue_tool_report
+from core.handle.reportHandle import report_tool_call
 from core.utils.util import remove_punctuation_and_length
 from core.providers.tts.dto.dto import TTSMessageDTO, SentenceType
 
@@ -160,7 +160,7 @@ async def process_intent_result(
                     tool_input = function_args
 
             # 上报工具调用
-            enqueue_tool_report(conn, function_name, tool_input)
+            report_tool_call(conn, function_name, tool_input)
 
             # 使用executor执行函数调用和结果处理
             def process_function_call():
@@ -184,7 +184,7 @@ async def process_intent_result(
 
                 # 上报工具调用结果
                 if result:
-                    enqueue_tool_report(conn, function_name, tool_input, str(result.result) if result.result else None, report_tool_call=False)
+                    report_tool_call(conn, function_name, tool_input, str(result.result) if result.result else None, report_tool_call=False)
 
                     if result.action == Action.RESPONSE:  # 直接回复前端
                         text = result.response

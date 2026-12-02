@@ -48,18 +48,15 @@ async def main():
     check_ffmpeg_installed()
     config = await load_config()
 
-    # auth_key优先级：配置文件server.auth_key > manager-api.secret > 自动生成
     # auth_key用于jwt认证，比如视觉分析接口的jwt认证、ota接口的token生成与websocket认证
-    # 获取配置文件中的auth_key
+    # 单模块部署没有 manager-api.secret 兜底，留空会退化成随机值 → 重启后所有已签发 token 失效
     auth_key = config["server"].get("auth_key", "")
-    
-    # 验证auth_key，无效则尝试使用manager-api.secret
     if not auth_key or len(auth_key) == 0 or "你" in auth_key:
-        auth_key = config.get("manager-api", {}).get("secret", "")
-        # 验证secret，无效则生成随机密钥
-        if not auth_key or len(auth_key) == 0 or "你" in auth_key:
-            auth_key = str(uuid.uuid4().hex)
-    
+        logger.bind(tag=TAG).warning(
+            "server.auth_key 未配置，将使用随机密钥：重启后已签发的 token 全部失效，"
+            "请在 data/.config.yaml 中固定一个随机值（openssl rand -hex 32）"
+        )
+        auth_key = str(uuid.uuid4().hex)
     config["server"]["auth_key"] = auth_key
 
     # 添加 stdin 监控任务
@@ -79,14 +76,12 @@ async def main():
     ota_server = SimpleHttpServer(config)
     ota_task = asyncio.create_task(ota_server.start())
 
-    read_config_from_api = config.get("read_config_from_api", False)
     port = int(config["server"].get("http_port", 8003))
-    if not read_config_from_api:
-        logger.bind(tag=TAG).info(
-            "OTA接口是\t\thttp://{}:{}/xiaozhi/ota/",
-            get_local_ip(),
-            port,
-        )
+    logger.bind(tag=TAG).info(
+        "OTA接口是\t\thttp://{}:{}/xiaozhi/ota/",
+        get_local_ip(),
+        port,
+    )
     logger.bind(tag=TAG).info(
         "视觉分析接口是\thttp://{}:{}/mcp/vision/explain",
         get_local_ip(),
